@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Relay 管理</title>
+<link rel="stylesheet" href="/admin/static/style.css">
+</head>
+<body>
+
+<div id="login-page" class="login-page" style="display:none">
+  <div class="login-card">
+    <h1>API Relay</h1>
+    <p class="login-subtitle">管理后台</p>
+    <input type="password" id="admin-key-input" placeholder="输入管理员密钥" autofocus>
+    <button onclick="login()">进入</button>
+    <p id="login-error" class="error-msg"></p>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>API Relay</h2>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="active" onclick="switchTab('dashboard')" data-tab="dashboard">📊 概览</a>
+      <a onclick="switchTab('channels')" data-tab="channels">🔌 渠道</a>
+      <a onclick="switchTab('tokens')" data-tab="tokens">🔑 令牌</a>
+      <a onclick="switchTab('logs')" data-tab="logs">📋 日志</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="logout()" class="logout-btn">退出登录</button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <!-- Dashboard -->
+    <section id="tab-dashboard" class="tab-content active">
+      <h2>概览</h2>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="stat-number" id="stat-channels">-</div><div class="stat-label">渠道数</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-tokens">-</div><div class="stat-label">令牌数</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-logs">-</div><div class="stat-label">总请求</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-models">-</div><div class="stat-label">可用模型</div></div>
+      </div>
+      <h3 style="margin-top:24px">最近请求</h3>
+      <div id="recent-logs"><p class="empty-msg">暂无数据</p></div>
+    </section>
+
+    <!-- Channels -->
+    <section id="tab-channels" class="tab-content">
+      <div class="section-header">
+        <h2>渠道管理</h2>
+        <button onclick="showChannelForm()">+ 添加渠道</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>ID</th><th>名称</th><th>类型</th><th>接口地址</th><th>模型</th><th>权重</th><th>状态</th><th>操作</th>
+        </tr></thead>
+        <tbody id="channels-tbody"></tbody>
+      </table>
+    </section>
+
+    <!-- Tokens -->
+    <section id="tab-tokens" class="tab-content">
+      <div class="section-header">
+        <h2>令牌管理</h2>
+        <button onclick="showTokenForm()">+ 添加令牌</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th>ID</th><th>名称</th><th>Key</th><th>额度</th><th>已用</th><th>状态</th><th>操作</th>
+        </tr></thead>
+        <tbody id="tokens-tbody"></tbody>
+      </table>
+    </section>
+
+    <!-- Logs -->
+    <section id="tab-logs" class="tab-content">
+      <h2>请求日志</h2>
+      <table>
+        <thead><tr>
+          <th>ID</th><th>模型</th><th>Prompt</th><th>Completion</th><th>总计</th><th>金额</th><th>状态</th><th>时间</th>
+        </tr></thead>
+        <tbody id="logs-tbody"></tbody>
+      </table>
+      <div class="pagination" id="logs-pagination"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Channel Form Modal -->
+<div id="channel-modal" class="modal" style="display:none">
+  <div class="modal-content">
+    <span class="modal-close" onclick="closeModal('channel-modal')">&times;</span>
+    <h3 id="channel-form-title">添加渠道</h3>
+    <form id="channel-form">
+      <input type="hidden" id="ch-id">
+      <label>名称<input type="text" id="ch-name" placeholder="如 DeepSeek"></label>
+      <label>类型
+        <select id="ch-type">
+          <option value="openai">OpenAI</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="claude">Claude</option>
+          <option value="azure">Azure</option>
+        </select>
+      </label>
+      <label>接口地址<input type="text" id="ch-base-url" placeholder="https://api.deepseek.com"></label>
+      <label>API Key<input type="password" id="ch-api-key" placeholder="sk-..."></label>
+      <label>模型（逗号分隔）<input type="text" id="ch-models" placeholder="deepseek-chat,deepseek-reasoner"></label>
+      <label>权重<input type="number" id="ch-weight" value="1" min="1" max="100"></label>
+      <label>分组<input type="text" id="ch-group" value="default" placeholder="default"></label>
+      <button type="submit">保存</button>
+    </form>
+  </div>
+</div>
+
+<!-- Token Form Modal -->
+<div id="token-modal" class="modal" style="display:none">
+  <div class="modal-content">
+    <span class="modal-close" onclick="closeModal('token-modal')">&times;</span>
+    <h3 id="token-form-title">添加令牌</h3>
+    <form id="token-form">
+      <input type="hidden" id="tk-id">
+      <label>名称<input type="text" id="tk-name" placeholder="如 开发环境"></label>
+      <label>额度（0=无限制）<input type="number" id="tk-quota" value="0" min="0" step="0.01"></label>
+      <label>分组<input type="text" id="tk-group" value="default" placeholder="default"></label>
+      <button type="submit">保存</button>
+    </form>
+  </div>
+</div>
+
+<!-- Token Key Display Modal -->
+<div id="key-modal" class="modal" style="display:none">
+  <div class="modal-content">
+    <span class="modal-close" onclick="closeModal('key-modal')">&times;</span>
+    <h3>令牌创建成功</h3>
+    <p>请立即复制此 Key，关闭后将不再完整显示：</p>
+    <div class="key-display" id="new-key-display"></div>
+    <button onclick="copyKey()">复制</button>
+  </div>
+</div>
+
+<script src="/admin/static/app.js"></script>
+</body>
+</html>

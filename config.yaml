@@ -1,0 +1,20 @@
+server:
+  host: "0.0.0.0"
+  port: 3000
+  admin_key: "admin123456"
+
+database:
+  path: "data/oneapi.db"
+
+rate_limit:
+  api: 180
+  window_seconds: 180
+
+log:
+  level: "INFO"
+
+# 预设渠道（也可通过管理API添加）
+channels: []
+
+# 预设令牌（也可通过管理API添加）
+tokens: []
